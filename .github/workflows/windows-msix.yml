@@ -1,0 +1,26 @@
+name: Windows MSIX Build
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'src/**'
+      - 'build/**'
+      - '.github/workflows/windows-msix.yml'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Build MSIX
+        shell: pwsh
+        run: .\build\Build-MSIX.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FluentView-Windows11-x64-dev-msix
+          path: artifacts/**
+          if-no-files-found: error
