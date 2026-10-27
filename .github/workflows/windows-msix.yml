@@ -1,37 +1,29 @@
-name: Windows MSIX Build
+name: Build Windows 11 MSIX
 on:
   workflow_dispatch:
   push:
-    paths:
-      - 'src/**'
-      - 'build/**'
-      - 'source.zip'
-      - '.github/workflows/windows-msix.yml'
+    branches: [main]
+    paths: ['src/**', 'build/**', '.github/workflows/windows-msix.yml']
 permissions:
   contents: read
 jobs:
-  build:
+  msix:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
-      - name: Restore source archive
+      - name: Check source project
         shell: pwsh
         run: |
-          if (Test-Path source.zip) {
-            Expand-Archive -Path source.zip -DestinationPath unpacked -Force
-            $archiveRoot = 'unpacked/FluentView_WinUI3'
-            if (-not (Test-Path "$archiveRoot/src/FluentView/FluentView.csproj")) { throw 'Invalid source archive.' }
-            Copy-Item "$archiveRoot/src" -Destination "./src" -Recurse -Force
-          }
-          if (-not (Test-Path './src/FluentView/FluentView.csproj')) { throw 'Source project is missing: upload source.zip to repository root.' }
-      - name: Build MSIX
+          if (-not (Test-Path 'src/FluentView/FluentView.csproj')) { throw 'Missing WinUI project.' }
+      - name: Build and sign development MSIX
         shell: pwsh
         run: .\build\Build-MSIX.ps1
-      - uses: actions/upload-artifact@v4
+      - name: Upload test package
         if: success()
+        uses: actions/upload-artifact@v4
         with:
           name: FluentView-Windows11-x64-dev-msix
           path: artifacts/**
