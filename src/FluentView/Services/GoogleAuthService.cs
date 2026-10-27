@@ -11,8 +11,8 @@ namespace FluentView.Services;
 
 /// <summary>
 /// Google Desktop OAuth flow, PKCE S256, loopback redirect.
-/// Only the refresh token is persisted, protected by Windows Credential Locker.
-/// Desktop OAuth clients are public clients and have no client secret.
+/// Refresh token and desktop client secret are stored in Windows Credential Locker.
+/// Desktop OAuth credentials remain public-client credentials; PKCE protects code exchange.
 /// </summary>
 public sealed class GoogleAuthService
 {
@@ -68,6 +68,7 @@ public sealed class GoogleAuthService
             new FormUrlEncodedContent(new Dictionary<string, string>
             {
                 ["client_id"] = _settings.Value.OAuthClientId,
+                ["client_secret"] = _settings.GetOAuthClientSecret(),
                 ["grant_type"] = "refresh_token",
                 ["refresh_token"] = refresh
             }));
@@ -86,8 +87,9 @@ public sealed class GoogleAuthService
     public async Task SignInAsync()
     {
         string clientId = _settings.Value.OAuthClientId;
-        if (string.IsNullOrWhiteSpace(clientId))
-            throw new InvalidOperationException("请在设置中配置 Google OAuth Desktop Client ID。 ");
+        string clientSecret = _settings.GetOAuthClientSecret();
+        if (string.IsNullOrWhiteSpace(clientId) || string.IsNullOrWhiteSpace(clientSecret))
+            throw new InvalidOperationException("请在设置中同时配置 Google OAuth Desktop Client ID 和 Client Secret。");
 
         // TcpListener avoids URLACL elevation requirements that HttpListener can trigger.
         using var listener = new TcpListener(IPAddress.Loopback, 0);
@@ -150,7 +152,8 @@ public sealed class GoogleAuthService
         using var response = await _client.PostAsync("https://oauth2.googleapis.com/token",
             new FormUrlEncodedContent(new Dictionary<string, string>
             {
-                ["code"] = code!, ["client_id"] = clientId, ["redirect_uri"] = redirect,
+                ["code"] = code!, ["client_id"] = clientId, ["client_secret"] = clientSecret,
+                ["redirect_uri"] = redirect,
                 ["code_verifier"] = verifier, ["grant_type"] = "authorization_code"
             }));
         string payload = await response.Content.ReadAsStringAsync();

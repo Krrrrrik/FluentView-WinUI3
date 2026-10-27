@@ -23,6 +23,11 @@ public sealed partial class MainWindow : Window
     private List<PlaylistItem> _playlists = new();
     private bool _catalogUpdating;
     private string _currentSection = "popular";
+    private double _lastCardViewport = -1;
+    private double _cardCellWidth = 312;
+    private double _cardCellHeight = 264;
+    private double _cardImageHeight = 166.5;
+    private const double CardGap = 16;
 
     public MainWindow()
     {
@@ -32,6 +37,12 @@ public sealed partial class MainWindow : Window
         SystemBackdrop = new MicaBackdrop();
         _vm = new LibraryViewModel(_youtube);
         VideoGrid.ItemsSource = _vm.Videos;
+        _vm.Videos.CollectionChanged += (_, args) =>
+        {
+            if (args.NewItems is not null)
+                foreach (var video in args.NewItems.OfType<VideoItem>())
+                    ApplyCardMetrics(video);
+        };
         RelatedList.ItemsSource = _related;
         _vm.PropertyChanged += (_, args) =>
         {
@@ -48,6 +59,7 @@ public sealed partial class MainWindow : Window
         };
         ApiKeyInput.Password = _settings.Value.ApiKey;
         ClientIdInput.Text = _settings.Value.OAuthClientId;
+        ClientSecretInput.Password = _settings.GetOAuthClientSecret();
         RegionInput.Text = _settings.Value.Region;
         AuthButton.Content = _auth.IsSignedIn ? "Google 已连接" : "登录 Google";
         ThemeSelection.SelectedIndex = _settings.Value.Theme switch
@@ -58,6 +70,49 @@ public sealed partial class MainWindow : Window
         };
         ApplyTheme();
         Nav.SelectedItem = Nav.MenuItems[0];
+    }
+
+    private void VideoGrid_Loaded(object sender, RoutedEventArgs e) =>
+        UpdateVideoGridMetrics(VideoGrid.ActualWidth);
+
+    private void VideoGrid_SizeChanged(object sender, SizeChangedEventArgs e) =>
+        UpdateVideoGridMetrics(e.NewSize.Width);
+
+    // All row cells share one computed height. GridView retains virtualized ItemsWrapGrid.
+    private void UpdateVideoGridMetrics(double viewport)
+    {
+        if (double.IsNaN(viewport) || viewport <= 1) return;
+        int columns = Math.Max(1, (int)Math.Floor((viewport + CardGap) / (270 + CardGap)));
+        double cellWidth = Math.Floor(viewport / columns);
+        if (Math.Abs(_lastCardViewport - viewport) < 1.0 && Math.Abs(_cardCellWidth - cellWidth) < 1.0) return;
+        _lastCardViewport = viewport;
+        _cardCellWidth = cellWidth;
+        double contentWidth = Math.Max(130, cellWidth - CardGap);
+        _cardImageHeight = Math.Round(contentWidth * 9.0 / 16.0, 2);
+        _cardCellHeight = _cardImageHeight + 90; // title 40 + channel 18 + gaps 16 + item bottom 16
+        foreach (var video in _vm.Videos) ApplyCardMetrics(video);
+        if (FindWrapGrid(VideoGrid) is ItemsWrapGrid wrap)
+        {
+            wrap.ItemWidth = cellWidth;
+            wrap.ItemHeight = _cardCellHeight;
+        }
+    }
+
+    private void ApplyCardMetrics(VideoItem video)
+    {
+        video.CardWidth = Math.Max(130, _cardCellWidth - CardGap);
+        video.ThumbnailHeight = _cardImageHeight;
+    }
+
+    private static ItemsWrapGrid? FindWrapGrid(DependencyObject parent)
+    {
+        if (parent is ItemsWrapGrid panel) return panel;
+        for (int i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
+        {
+            var result = FindWrapGrid(VisualTreeHelper.GetChild(parent, i));
+            if (result is not null) return result;
+        }
+        return null;
     }
 
     private void ApplyTheme()
@@ -298,6 +353,7 @@ public sealed partial class MainWindow : Window
     {
         _settings.Value.ApiKey = ApiKeyInput.Password.Trim();
         _settings.Value.OAuthClientId = ClientIdInput.Text.Trim();
+        _settings.SetOAuthClientSecret(ClientSecretInput.Password.Trim());
         _settings.Value.Region = string.IsNullOrWhiteSpace(RegionInput.Text) ? "US" : RegionInput.Text.Trim().ToUpperInvariant();
         await _settings.SaveAsync();
         await NotifyAsync("已保存", "设置已写入本地。Google 登录需要首先在 Google Cloud 创建桌面 OAuth 客户端。 ");

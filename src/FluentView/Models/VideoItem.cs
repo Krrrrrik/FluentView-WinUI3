@@ -1,11 +1,17 @@
 using System.Text.Json.Serialization;
+using CommunityToolkit.Mvvm.ComponentModel;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
 
 namespace FluentView.Models;
 
-public sealed class VideoItem
+public sealed class VideoItem : ObservableObject
 {
+    private double _cardWidth = 296;
+    private double _thumbnailHeight = 166.5;
+    public double CardWidth { get => _cardWidth; set => SetProperty(ref _cardWidth, value); }
+    public double ThumbnailHeight { get => _thumbnailHeight; set => SetProperty(ref _thumbnailHeight, value); }
+
     public string Id { get; init; } = "";
     public string Title { get; init; } = "";
     public string ChannelTitle { get; init; } = "";

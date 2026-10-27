@@ -70,31 +70,34 @@
                             <InfoBar x:Name="ErrorBar" Severity="Error" IsOpen="False"
                                      IsClosable="True" Title="内容暂时不可用"/>
                             <GridView x:Name="VideoGrid" IsItemClickEnabled="True" ItemClick="VideoGrid_ItemClick"
-                                      SelectionMode="None" HorizontalAlignment="Stretch">
+                                      SelectionMode="None" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                      SizeChanged="VideoGrid_SizeChanged" Loaded="VideoGrid_Loaded"
+                                      Padding="0" BorderThickness="0">
                                 <GridView.ItemsPanel>
                                     <ItemsPanelTemplate>
-                                        <ItemsWrapGrid Orientation="Horizontal" ItemWidth="312" ItemHeight="267"/>
+                                        <ItemsWrapGrid Orientation="Horizontal" ItemWidth="312" ItemHeight="265"/>
                                     </ItemsPanelTemplate>
                                 </GridView.ItemsPanel>
                                 <GridView.ItemContainerStyle>
                                     <Style TargetType="GridViewItem">
                                         <Setter Property="Padding" Value="0"/>
-                                        <Setter Property="Margin" Value="0,0,15,13"/>
+                                        <Setter Property="Margin" Value="0,0,16,16"/>
                                         <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
                                     </Style>
                                 </GridView.ItemContainerStyle>
                                 <GridView.ItemTemplate>
                                     <DataTemplate x:DataType="models:VideoItem">
-                                        <StackPanel Width="297" Spacing="8">
+                                        <StackPanel Width="{x:Bind CardWidth, Mode=OneWay}" Spacing="8">
                                             <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                                                    Height="167" CornerRadius="11" BorderThickness="1"
+                                                    Height="{x:Bind ThumbnailHeight, Mode=OneWay}" CornerRadius="11" BorderThickness="1"
                                                     BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}">
                                                 <Image Source="{x:Bind Thumbnail}" Stretch="UniformToFill"/>
                                             </Border>
                                             <TextBlock Text="{x:Bind Title}" TextWrapping="Wrap" MaxLines="2"
+                                                       Height="40" TextTrimming="CharacterEllipsis"
                                                        FontWeight="SemiBold" FontSize="14" LineHeight="20"/>
-                                            <TextBlock Text="{x:Bind ChannelTitle}" MaxLines="1" FontSize="12"
-                                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                                            <TextBlock Text="{x:Bind ChannelTitle}" MaxLines="1" Height="18" FontSize="12"
+                                                       TextTrimming="CharacterEllipsis" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
                                         </StackPanel>
                                     </DataTemplate>
                                 </GridView.ItemTemplate>
@@ -196,6 +199,10 @@
                                     <PasswordBox x:Name="ApiKeyInput" PasswordRevealMode="Peek"/>
                                     <TextBlock Text="OAuth 桌面应用 Client ID"/>
                                     <TextBox x:Name="ClientIdInput" PlaceholderText="xxxxxxxx.apps.googleusercontent.com"/>
+                                    <TextBlock Text="OAuth 桌面应用 Client Secret"/>
+                                    <PasswordBox x:Name="ClientSecretInput" PasswordRevealMode="Peek"/>
+                                    <TextBlock Text="用于 Google 桌面 OAuth 令牌交换；仅存储在 Windows 凭据保管库中。"
+                                               TextWrapping="Wrap" FontSize="12" Opacity="0.65"/>
                                     <TextBlock Text="地区代码"/>
                                     <TextBox x:Name="RegionInput" Width="180" HorizontalAlignment="Left"/>
                                     <Button Content="保存设置" Click="SaveSettings_Click"
