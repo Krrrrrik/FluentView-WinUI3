@@ -1,0 +1,51 @@
+name: Import source files and build MSIX
+on:
+  push:
+    paths:
+      - source.payload
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+      - name: Expand transferred source into the normal repository tree
+        run: |
+          set -euo pipefail
+          test -f source.payload
+          base64 -d source.payload | tar -xz
+          test -f src/FluentView/FluentView.csproj
+          test -f src/FluentView/MainWindow.xaml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src
+          git rm -f source.payload
+          git diff --cached --stat
+          git commit -m "Import FluentView C# XAML and assets as individual source files"
+          git push origin HEAD:main
+  windows:
+    needs: import
+    runs-on: windows-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Install dotnet SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Package
+        shell: pwsh
+        run: .\build\Build-MSIX.ps1
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: FluentView-Windows11-x64-dev-msix
+          path: artifacts/**
+          if-no-files-found: error
