@@ -17,7 +17,7 @@ jobs:
         run: |
           set -euo pipefail
           test -f source.payload
-          base64 -d source.payload | tar -xz
+          base64 -d source.payload | tar -xJ
           test -f src/FluentView/FluentView.csproj
           test -f src/FluentView/MainWindow.xaml
           git config user.name "github-actions[bot]"
